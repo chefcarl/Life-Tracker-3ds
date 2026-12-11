@@ -7,3 +7,5 @@ out/
 *.map
 fbi_qr.png
 __pycache__/
+romfs/gfx/
+romfs/*.bcfnt

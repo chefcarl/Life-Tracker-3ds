@@ -14,10 +14,11 @@ TARGET          := LifeTracker3DS
 BUILD           := build
 SOURCES         := source
 INCLUDES        := source
+ROMFS           := romfs
 
 APP_TITLE       := LifeTracker 3DS
-APP_DESCRIPTION := MTG life counter
-APP_AUTHOR      := You
+APP_DESCRIPTION := MTG life counter and high roll
+APP_AUTHOR      := Chef
 ICON            := icon.png
 
 ARCH     := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
@@ -52,6 +53,7 @@ else
 endif
 
 export _3DSXFLAGS += --smdh=$(CURDIR)/$(TARGET).smdh
+export _3DSXFLAGS += --romfs=$(CURDIR)/$(ROMFS)
 
 .PHONY: all clean cia qr
 
@@ -65,7 +67,7 @@ $(BUILD):
 cia: all
 	bannertool makebanner -i cia/banner.png -a cia/audio.wav -o $(BUILD)/banner.bnr
 	makerom -f cia -o $(TARGET).cia -elf $(TARGET).elf -rsf cia/app.rsf \
-		-icon $(TARGET).smdh -banner $(BUILD)/banner.bnr -exefslogo -target t
+		-icon $(TARGET).smdh -banner $(BUILD)/banner.bnr -exefslogo -target t -DAPP_ROMFS=$(ROMFS)
 	@echo "Built $(TARGET).cia"
 
 # Build the CIA, serve it on your LAN and show a QR code for FBI

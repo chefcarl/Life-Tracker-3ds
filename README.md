@@ -4,29 +4,24 @@ A Magic: The Gathering life counter for the (New) Nintendo 3DS, modeled on the L
 Written in C with libctru + citro2d.
 
 ## Features
-- 2–4 players, starting life 20 / 25 / 30 / 40
-- Tap the top half of a player's panel for +1, the bottom half for −1. Hold to keep counting.
-- Lotus-style running change bubble (+3 / −7) that clears after 2 seconds
-- Poison counters (out at 10) and commander damage per opponent (out at 21; also removes life)
-- Dice: coin, D4, D6, D8, D10, D12, D20, D100, plus a high roll to decide who goes first
-- Game timer, undo (64 steps), and autosave: power off mid-game and you pick up where you left off
+- 2–4 players. Every square faces its player around the table (the 3DS lies flat in the middle).
+  With 2 players the halves turn sideways to face the left and right ends of the console.
+- Tap a square's left side for −1, right side for +1, from that player's point of view. Hold to repeat.
+- Life loss shakes the number and flashes red; life gain hops it with a gold glow and pastel stars.
+- **Commander damage:** swipe your square sideways. Your colour slides away, the others fade to grey
+  counters showing the damage you've received from each player (lethal at 21). Partners get two counters.
+- **Colours and Partners:** swipe your square "up" (towards the middle) to pick one of 10 colours or turn on Partners.
+- **High roll (X):** colour-matched 3D d20s roll across both screens, bounce off walls and each other, tie re-rolls,
+  and the winner gets a rainbow, stars, a spotlight and a random win sound.
+- Knocked-out players get a random loss message that changes every 10 seconds.
+- Top screen: the LifeTracker logo over a spinning d20 and glows in each player's colour that fade as their life drops.
+- Undo (B), quick die roll (ZL, Select changes the die), autosave, and a Start menu with players, starting life,
+  high roll and sound on/off.
 
-## Controls
-| Input | Action |
-|---|---|
-| Touch top / bottom half | +1 / −1 (hold to repeat) |
-| D-pad Up / Down | ±1 to selected player |
-| D-pad Right / Left | ±5 to selected player |
-| L / R | Select previous / next player |
-| Y | Tap mode: Life → Poison → Commander damage |
-| B | Undo |
-| X | Roll current die |
-| SELECT | Change die |
-| ZL | High roll (who goes first) |
-| START | Menu: new game, players, starting life, exit |
-
-**Commander damage:** press Y until the mode says COMMANDER DMG, use L/R to pick the player
-whose commander is attacking, then tap the player taking the damage.
+## Sound
+The 3DS needs its DSP firmware dumped for homebrew sound: if the app is silent, run "DSP1" once
+(it creates `sdmc:/3ds/dspfirm.cdc`). To use your own win sound, put a 16-bit `win.wav` in
+`sdmc:/3ds/LifeTracker3DS/`; it replaces the built-in ones.
 
 ## Building
 1. Install devkitPro (https://devkitpro.org/wiki/Getting_Started) with the `3ds-dev` group.

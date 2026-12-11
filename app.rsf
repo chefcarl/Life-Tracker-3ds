@@ -3,6 +3,9 @@ BasicInfo:
   ProductCode             : CTR-H-LT3D
   Logo                    : Homebrew
 
+RomFs:
+  RootPath                : $(APP_ROMFS)
+
 TitleInfo:
   Category                : Application
   UniqueId                : 0xF7A3D
