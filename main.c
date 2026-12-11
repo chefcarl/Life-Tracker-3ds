@@ -129,6 +129,7 @@ static u64  lastChange = 0;
 static bool dirty = false;
 static u64  dirtyAt = 0;
 static u64  quickRollAt = 0;
+static u64  g_start = 0;      /* app start: keeps animation times small enough for float maths */
 
 static void markDirty(u64 now) { dirty = true; dirtyAt = now; }
 
@@ -734,7 +735,7 @@ static void drawBottom(u64 now)
 /* -------------------------------------------------------------- top screen */
 static void topBackground(u64 now)
 {
-    float t = now / 1000.0f;
+    float t = (float)((now - g_start) % 3600000ULL) / 1000.0f;
     int n = G.numPlayers;
     for (int i = 0; i < n; i++) {
         float tgt = game_player_out(&G, i) ? 0 : clampf((float)G.p[i].life / (G.startingLife > 0 ? G.startingLife : 1), 0, 1.3f);
@@ -1036,6 +1037,7 @@ int main(void)
 
     hidSetRepeatParameters(25, 5);
     u64 now = osGetTime();
+    g_start = now;
     srand((unsigned)now);
     dice_init();
     loadSettings();
