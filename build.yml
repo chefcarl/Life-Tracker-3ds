@@ -1,0 +1,86 @@
+name: Build CIA
+
+# Runs on every push to main/master, or by hand from the Actions tab.
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed to publish releases
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run logic tests
+        run: gcc -Wall -Isource source/game.c tests/test_game.c -o /tmp/test && /tmp/test
+
+      - name: Build .3dsx / .elf / .smdh (devkitARM)
+        run: |
+          docker run --rm -v "$PWD":/src -w /src devkitpro/devkitarm:latest make
+          sudo chown -R "$(id -u):$(id -g)" .
+
+      - name: Get makerom and bannertool
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          mkdir -p /tmp/tools && cd /tmp/tools
+          # makerom: newest makerom-* release from Project_CTR (Linux x86_64 build)
+          TAG=$(gh release list --repo 3DSGuy/Project_CTR --limit 40 --json tagName -q '.[].tagName' | grep '^makerom' | head -1)
+          echo "makerom release: $TAG"
+          gh release download "$TAG" --repo 3DSGuy/Project_CTR --pattern '*ubuntu*x86_64*' -O makerom.zip
+          unzip -o -q makerom.zip -d makerom
+          # bannertool: maintained fork with Linux builds
+          gh release download --repo Epicpkmn11/bannertool --pattern 'bannertool.zip' -O bannertool.zip
+          unzip -o -q bannertool.zip -d bannertool
+          MR=$(find makerom -type f -name makerom | head -1)
+          BT=$(find bannertool -type f -path '*linux*x86_64*' -name bannertool | head -1)
+          chmod +x "$MR" "$BT"
+          ln -sf "$PWD/$MR" /usr/local/bin/makerom 2>/dev/null || sudo ln -sf "$PWD/$MR" /usr/local/bin/makerom
+          ln -sf "$PWD/$BT" /usr/local/bin/bannertool 2>/dev/null || sudo ln -sf "$PWD/$BT" /usr/local/bin/bannertool
+          makerom -version || true
+
+      - name: Build CIA
+        run: |
+          mkdir -p out
+          bannertool makebanner -i cia/banner.png -a cia/audio.wav -o out/banner.bnr
+          makerom -f cia -o out/LifeTracker3DS.cia -elf LifeTracker3DS.elf -rsf cia/app.rsf \
+            -icon LifeTracker3DS.smdh -banner out/banner.bnr -exefslogo -target t
+          cp LifeTracker3DS.3dsx out/
+
+      - name: Make FBI QR code (always points at the newest release)
+        run: |
+          pip install --quiet "qrcode[pil]"
+          python3 - <<EOF
+          import qrcode
+          url = "https://github.com/${{ github.repository }}/releases/latest/download/LifeTracker3DS.cia"
+          qrcode.make(url, border=2).save("out/fbi_qr.png")
+          print(url)
+          EOF
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          REPO="${{ github.repository }}"
+          cat > notes.md <<EOF
+          Scan with **FBI → Remote Install → Scan QR Code** to install:
+
+          ![FBI QR code](https://github.com/$REPO/releases/download/build-${{ github.run_number }}/fbi_qr.png)
+
+          Or put \`LifeTracker3DS.3dsx\` in \`sdmc:/3ds/\` and open it from the Homebrew Launcher.
+          Built from ${{ github.sha }}.
+          EOF
+          gh release create "build-${{ github.run_number }}" \
+            out/LifeTracker3DS.cia out/LifeTracker3DS.3dsx out/fbi_qr.png \
+            --title "LifeTracker 3DS build ${{ github.run_number }}" \
+            --notes-file notes.md --latest
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LifeTracker3DS
+          path: out/

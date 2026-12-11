@@ -1,0 +1,9 @@
+build/
+out/
+*.3dsx
+*.elf
+*.smdh
+*.cia
+*.map
+fbi_qr.png
+__pycache__/
