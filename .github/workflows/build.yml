@@ -17,23 +17,31 @@ jobs:
 
       - name: Put files into folders (handles a flat upload)
         run: |
-          mkdir -p source cia tests tools
-          for f in game.c game.h main.c; do
-            if [ -f "$f" ]; then mv "$f" source/; fi
-          done
-          for f in app.rsf audio.wav banner.png; do
-            if [ -f "$f" ]; then mv "$f" cia/; fi
-          done
-          if [ -f test_game.c ]; then mv test_game.c tests/; fi
-          if [ -f serve_qr.py ]; then mv serve_qr.py tools/; fi
-          ls -R source cia tests
+          mkdir -p source cia tests tools gfx romfs
+          # a loose file only replaces the folder copy if the folder copy is missing
+          place() { dest="$1"; shift; for f in "$@"; do if [ -f "$f" ] && [ ! -f "$dest/$f" ]; then mv "$f" "$dest/"; fi; done; }
+          place source main.c game.c game.h dice.c dice.h audio.c audio.h
+          place cia app.rsf audio.wav banner.png
+          place tests test_game.c
+          place tools serve_qr.py
+          place gfx nums.t3s num_0.png num_1.png num_2.png num_3.png num_4.png num_5.png num_6.png num_7.png num_8.png num_9.png num_plus.png num_minus.png
+          place romfs win1.wav win2.wav win3.wav
+          ls -R source cia gfx romfs
 
       - name: Run logic tests
-        run: gcc -Wall -Isource source/game.c tests/test_game.c -o /tmp/test && /tmp/test
+        run: gcc -O2 -Wall -Isource source/game.c source/dice.c tests/test_game.c -lm -o /tmp/test && /tmp/test
 
       - name: Build .3dsx / .elf / .smdh (devkitARM)
         run: |
-          docker run --rm -v "$PWD":/src -w /src devkitpro/devkitarm:latest make
+          docker run --rm -v "$PWD":/src -w /src devkitpro/devkitarm:latest bash -c '
+            set -e
+            export PATH="$DEVKITPRO/tools/bin:$PATH"
+            mkdir -p romfs/gfx
+            (cd gfx && tex3ds -i nums.t3s -o ../romfs/gfx/nums.t3x) || echo "::warning::number graphics conversion failed (plain numbers will be used)"
+            (mkbcfnt -s 32 -o romfs/jsl.bcfnt jsl.ttf) || echo "::warning::font conversion failed (system font will be used)"
+            ls -la romfs romfs/gfx
+            make
+          '
           sudo chown -R "$(id -u):$(id -g)" .
 
       - name: Get makerom and bannertool
@@ -62,7 +70,7 @@ jobs:
           mkdir -p out
           bannertool makebanner -i cia/banner.png -a cia/audio.wav -o out/banner.bnr
           makerom -f cia -o out/LifeTracker3DS.cia -elf LifeTracker3DS.elf -rsf cia/app.rsf \
-            -icon LifeTracker3DS.smdh -banner out/banner.bnr -exefslogo -target t
+            -icon LifeTracker3DS.smdh -banner out/banner.bnr -exefslogo -target t -DAPP_ROMFS=romfs
           cp LifeTracker3DS.3dsx out/
 
       - name: Make FBI QR code (always points at the newest release)
